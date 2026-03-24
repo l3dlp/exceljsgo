@@ -1,0 +1,56 @@
+<prompt>
+  <meta>
+    <name>Dynamic Schema & Security Implementation</name>
+    <goal>
+      Document the finalized implementation of a 100% customizable dynamic schema (TODO #1) 
+      and the rigorous security audit mitigations (TODO #3).
+    </goal>
+  </meta>
+  
+  <context>
+    The system originally relied on hardcoded schema fields and lacked robust security for public deployments. 
+    It has now been fully upgraded to fetch mappings dynamically from the database and incorporates military-grade 
+    defenses against OOM payloads, XSS, CSRF, and SQLi.
+  </context>
+  
+  <architecture>
+    <dynamic_schema_implementation>
+      <backend>
+        <step>Created `import_schemas` SQL table dictionary holding `target_key`, `label`, `is_required`, and `regex_pattern`.</step>
+        <step>Exposed `GET /api/schema` to serve the JSON configuration generated from the database.</step>
+        <step>Refactored `ImportPayload` inside `handler.go` to accept purely generic `[]map[string]interface{}` arrays instead of static structs.</step>
+        <step>Updated `repository.go` to iterate dynamically through the map keys, securely pushing core system fields to `cards` and dumping all arbitrary custom payloads into `card_meta` via prepared transactions.</step>
+      </backend>
+      <frontend>
+        <step>Replaced the static `InternalSchema` variable inside `mapper.js` with an async hydration routine `loadSchema()` fetching directly from `/api/schema`.</step>
+        <step>Made `validator.js` directly evaluate dynamically received `required` boolean states and safely execute downloaded `regex_pattern` logic.</step>
+      </frontend>
+    </dynamic_schema_implementation>
+    
+    <security_mitigations>
+      <dos_protection>
+        <threat>OOM Payload Explosion / Massive JSON RAM saturation</threat>
+        <solution>Implemented Gin Middleware wrapper `MaxBytesReader` strictly limiting backend requests to chunks of 10MB max, immediately breaking network sockets upon payload abuse.</solution>
+      </dos_protection>
+      
+      <csrf_protection>
+        <threat>Cross-Site Request Forgery via automated cross-domain POSTs</threat>
+        <solution>Mounted Gin `sessions` storing cookies alongside a strict `csrf` middleware blocking anomalous `/api/import` and `/api/upload` invocations. The VanillaJS frontend now dynamically grabs the token from `GET /api/csrf` and actively injects `X-CSRF-Token` headers into mutating POST requests.</solution>
+      </csrf_protection>
+      
+      <xss_protection>
+        <threat>DOM Clobbering / Reflected XSS from poisoned CSV strings</threat>
+        <solution>Imported `DOMPurify` via an accelerated CDN into `index.html`. The `importer.js` render loop wraps all dynamic spreadsheet variables within `window.DOMPurify.sanitize()`. A `textContent` fallback ensures complete HTML-escaping locally if the remote CDN ever fails.</solution>
+      </xss_protection>
+
+      <sqli_path_traversal>
+        <threat>SQL Injection and Local/Remote File Inclusion Traversal</threat>
+        <solution>MySQL operations utilize exclusively `?` parameter bindings preventing SQL data hijacking. Physical source file retention via the new `/api/upload` endpoint uses `uuid.New()` filename generation, enforcing rigorous `filepath.Ext` matching alongside MIME Magic Number (`http.DetectContentType`) validation to seamlessly reject maliciously disguised executable scripts.</solution>
+      </sqli_path_traversal>
+    </security_mitigations>
+  </architecture>
+  
+  <status>
+    <completion>100% Resolved and verified active within the codebase.</completion>
+  </status>
+</prompt>

@@ -1,0 +1,160 @@
+<project>
+  <meta>
+    <name>Go Import API (MySQL)</name>
+    <goal>
+      Receive validated JSON payload from frontend importer,
+      persist into MySQL using a transactional multi-table insert flow.
+    </goal>
+    <constraints>
+      <language>golang</language>
+      <framework>gin_optional</framework>
+      <database>mysql</database>
+      <orm>false</orm>
+      <sql_raw>true</sql_raw>
+    </constraints>
+  </meta>
+
+  <architecture>
+    <layers>
+
+      <layer name="http">
+        <description>REST API endpoint receiving JSON payload</description>
+        <endpoint>/api/import</endpoint>
+        <method>POST</method>
+      </layer>
+
+      <layer name="validation">
+        <description>
+          Validate incoming JSON (schema, required fields, types)
+        </description>
+      </layer>
+
+      <layer name="service">
+        <description>
+          Business logic orchestrating multi-table insert
+        </description>
+      </layer>
+
+      <layer name="repository">
+        <description>
+          SQL execution layer using database/sql + go-sql-driver/mysql
+        </description>
+      </layer>
+
+      <layer name="database">
+        <tables>
+          <table name="cards"/>
+          <table name="card_meta"/>
+          <table name="card_tags"/>
+        </tables>
+      </layer>
+
+    </layers>
+  </architecture>
+
+  <database>
+
+    <tables>
+
+      <table name="cards">
+        <columns>
+          <column name="id" type="INT AUTO_INCREMENT PRIMARY KEY"/>
+          <column name="title" type="VARCHAR(255)"/>
+          <column name="email" type="VARCHAR(255)"/>
+          <column name="created_at" type="DATETIME"/>
+        </columns>
+      </table>
+
+      <table name="card_meta">
+        <columns>
+          <column name="id" type="INT AUTO_INCREMENT PRIMARY KEY"/>
+          <column name="id_card" type="INT"/>
+          <column name="key" type="VARCHAR(100)"/>
+          <column name="value" type="TEXT"/>
+        </columns>
+      </table>
+
+      <table name="card_tags">
+        <columns>
+          <column name="id" type="INT AUTO_INCREMENT PRIMARY KEY"/>
+          <column name="id_card" type="INT"/>
+          <column name="tag" type="VARCHAR(100)"/>
+        </columns>
+      </table>
+
+    </tables>
+
+  </database>
+
+  <flow>
+
+    <step order="1">
+      <action>BEGIN TRANSACTION</action>
+    </step>
+
+    <step order="2">
+      <action>INSERT INTO cards</action>
+      <description>
+        Insert composed fields (from mapped JSON)
+      </description>
+    </step>
+
+    <step order="3">
+      <action>GET LAST INSERT ID</action>
+      <description>
+        Retrieve auto_increment ID from result.LastInsertId()
+      </description>
+    </step>
+
+    <step order="4">
+      <action>INSERT INTO card_meta</action>
+      <description>
+        Insert multiple rows referencing id_card
+      </description>
+    </step>
+
+    <step order="5">
+      <action>INSERT INTO card_tags</action>
+      <description>
+        Insert multiple rows referencing id_card
+      </description>
+    </step>
+
+    <step order="6">
+      <action>COMMIT</action>
+    </step>
+
+    <step order="error">
+      <action>ROLLBACK</action>
+    </step>
+
+  </flow>
+
+  <rules>
+    <transaction_required>true</transaction_required>
+    <no_partial_insert>true</no_partial_insert>
+    <prepared_statements>true</prepared_statements>
+  </rules>
+
+  <performance>
+    <batch_insert_optional>true</batch_insert_optional>
+    <connection_pooling>true</connection_pooling>
+  </performance>
+
+  <security>
+    <sql_injection_protection>true</sql_injection_protection>
+    <input_sanitization>true</input_sanitization>
+  </security>
+
+  <deliverables>
+    <files>
+      <file>main.go</file>
+      <file>handler.go</file>
+      <file>service.go</file>
+      <file>repository.go</file>
+      <file>db.go</file>
+      <file>schema.sql</file>
+    </files>
+  </deliverables>
+
+</project>

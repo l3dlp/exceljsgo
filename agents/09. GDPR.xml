@@ -1,0 +1,32 @@
+<prompt>
+  <meta>
+    <name>GDPR Logging Integrity & PII Masking</name>
+    <goal>
+      Protect standard output streams (`stdout`) and downstream telemetry ingesters (e.g., Datadog, Cloudwatch) from 
+      PII (Personally Identifiable Information) poisoning during batch import tracking and error logging.
+    </goal>
+  </meta>
+  
+  <context>
+    When importing JSON payloads, any database transaction failure inside `ProcessImportRecords` triggers a 
+    fallback `log.Printf` containing the user's `email` or `title` fields to assist engineering debugging. 
+    Under strict GDPR/HIPAA constraints, persisting identifying emails and names in cleartext inside centralized log 
+    systems constitutes a severe data breach. These outputs must be actively anonymized on the fly.
+  </context>
+  
+  <architecture>
+    <backend>
+      <file>backend/service.go</file>
+      <logic>
+        <step>Create an internal `maskEmail(email string)` obfuscator algorithm cleanly converting `john.doe@example.com` into `j***e@example.com`.</step>
+        <step>Create an internal `maskName(name string)` obfuscator converting full names like `John Doe` into `J*** D***`.</step>
+        <step>Inside `ProcessImportRecords`, evaluate any `InsertRecordTx` errors by intercepting the raw payload variables.</step>
+        <step>Ensure the absolute entirety of `log.Printf` output streams strictly emit scrubbed strings preventing log poisoning.</step>
+      </logic>
+    </backend>
+  </architecture>
+  
+  <constraints>
+    Maintain KISS. Do not import heavy third-party masking libraries. Rely strictly on native Go `strings` and `unicode/utf8` packages. Assume graceful fallback (do not panic) upon receiving structurally malformed or extremely short strings.
+  </constraints>
+</prompt>

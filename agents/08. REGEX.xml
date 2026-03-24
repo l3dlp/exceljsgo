@@ -1,0 +1,34 @@
+<prompt>
+  <meta>
+    <name>ReDoS Prevention & Backend Strict Validation</name>
+    <goal>
+      Protect the Go backend API from Regular Expression Denial of Service (ReDoS) and rigorously enforce structural mapping 
+      validations entirely Server-Side to prevent payload injection bypasses.
+    </goal>
+  </meta>
+  
+  <context>
+    Previously, all structural and custom Regex validation was strictly delegated to the VanillaJS frontend. While acceptable 
+    for UI feedback, it allowed potential backdoor bypasses against `POST /api/import` routing unverified keys straight into MySQL. 
+    Additionally, JavaScript engine regex evaluates via NFA (Non-deterministic Finite Automaton) suffering from exponential time complexity on bad strings (Catastrophic Backtracking).
+    By evaluating the `import_schemas` explicitly in Go, we natively utilize Google's RE2 `regexp` library which executes securely in guaranteed $O(n)$ linear time, rendering ReDoS mathematically impossible while hardening integrity.
+  </context>
+  
+  <architecture>
+    <backend>
+      <file>backend/handler.go</file>
+      <logic>
+        <step>When `POST /api/import` is initially triggered, safely bind the dynamically structured JSON array.</step>
+        <step>In-flight query the `import_schemas` database to establish the identical ruleset (`is_required`, `regex_pattern`) as the frontend.</step>
+        <step>Compile each raw string iteratively using `regexp.Compile()` yielding safe execution endpoints.</step>
+        <step>Perform an imperative synchronous loop evaluating the entirety of the payload map values.</step>
+        <step>Aggregate any formatting (`MatchString`) or null-required violations.</step>
+        <step>If >0 errors map are compiled, actively abort the pipeline returning `400 Bad Request` with isolated fault details BEFORE passing execution to the background Goroutine.</step>
+      </logic>
+    </backend>
+  </architecture>
+  
+  <constraints>
+    Strictly utilize the `regexp` standard library native to Go. Prioritize `fmt.Sprintf("%v")` mapping to avoid complex structural type assertions from arbitrary Frontend JSON properties.
+  </constraints>
+</prompt>

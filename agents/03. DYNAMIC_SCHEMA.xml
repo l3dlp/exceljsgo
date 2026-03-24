@@ -1,0 +1,23 @@
+<prompt>
+  <context>
+    The system is moving from a hardcoded data schema to a fully generic "Schema-agnostic" approach for importing CSV/XLSX.
+  </context>
+  <task>
+    Implement Dynamic Schema Setup.
+  </task>
+  <requirements>
+    <backend>
+      <step>Create table `import_schemas` (id, target_key, label, is_required, regex_pattern).</step>
+      <step>Create `GET /api/schema` route returning this config as JSON.</step>
+      <step>Update payload in `ImportHandler` to accept generic `[]map[string]interface{}` instead of statically typed struct.</step>
+      <step>Update `repository.go` to iterate over dynamic payload. Save immutable fields in `cards` and all extra fields in `card_meta`.</step>
+    </backend>
+    <frontend>
+      <step>Refactor `importer.js` to fetch `/api/schema` and hydrate internal schema constants instead of hardcoding.</step>
+      <step>Update `validator.js` to dynamically validate according to fetched `is_required` constraints and `regex_pattern`.</step>
+    </frontend>
+  </requirements>
+  <guidelines>
+    Follow KISS and DRY principles, maintain a linux-mindset, keep it secure-perfect and non-verbose. Document in English where it provides value.
+  </guidelines>
+</prompt>

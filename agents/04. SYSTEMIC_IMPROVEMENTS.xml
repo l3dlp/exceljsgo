@@ -1,0 +1,22 @@
+<prompt>
+  <context>
+    The system needs to handle massive files smoothly. The parsing blocks the Main UI Thread, raw source files are not kept for audit, huge synchronous processing limits connection timeouts, and massive payloads are sent in one go.
+  </context>
+  <task>
+    Implement systemic robustness improvements.
+  </task>
+  <requirements>
+    <frontend>
+      <step>Move `SheetJS` and `PapaParse` implementations out of the main thread and into a dedicated `worker.js` script to avoid UI freezing.</step>
+      <step>Before parsing, perform a multipart upload of the raw CSV/XLSX file to the server for retention mapping.</step>
+      <step>Implement Chunk Streaming: When sending the validated mapped data to the server, send the data in bulks of 1000 rows.</step>
+    </frontend>
+    <backend>
+      <step>Add a new endpoint or update `ImportHandler` to receive the initial raw multipart file upload and persist it locally in `/uploads` directory.</step>
+      <step>Implement asynchronous inserting logic in Go: `POST /api/import` should immediately return `202 Accepted` and offload mapping insertion to a Go routine/background worker queue.</step>
+    </backend>
+  </requirements>
+  <guidelines>
+    Follow KISS and DRY principles, maintain a linux-mindset, keep it secure-perfect and non-verbose. Document in English where it provides value. Focus on performance efficiency without clutter.
+  </guidelines>
+</prompt>

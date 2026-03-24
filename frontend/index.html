@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Minimal Import Tool</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/styles.css">
+  
+  <!-- CDNs for security -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.0.6/purify.min.js"></script>
+</head>
+<body>
+  <div class="app-container">
+    <header class="app-header">
+      <h1>Data Importer</h1>
+      <p>Upload your CSV or XLSX files effortlessly.</p>
+    </header>
+
+    <main class="main-content">
+      <!-- Dropzone -->
+      <section id="dropzone" class="panel dropzone-panel">
+        <label for="file-input" class="dropzone-label" id="dropzone-label">
+          <div class="dropzone-icon">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+          </div>
+          <h3>Drag & Drop your file here</h3>
+          <p>or click to browse from your computer (CSV, XLSX up to 50MB)</p>
+          <input type="file" id="file-input" accept=".csv, .xlsx, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel" hidden>
+        </label>
+      </section>
+
+      <!-- Loading State -->
+      <div id="loading-indicator" class="loading-indicator hidden">
+        <div class="spinner"></div>
+        <p>Parsing file...</p>
+      </div>
+
+      <div id="workspace" class="workspace hidden">
+        <!-- Mapping Panel -->
+        <section id="mapping-panel" class="panel">
+          <div class="panel-header">
+            <h2>Column Mapping</h2>
+            <p>Map your file columns to the required schema fields.</p>
+          </div>
+          <div id="mapping-container" class="mapping-container">
+            <!-- Dynamically populated by mapper.js -->
+          </div>
+        </section>
+
+        <!-- Preview Table -->
+        <section id="preview-panel" class="panel">
+          <div class="panel-header">
+             <h2>Data Preview</h2>
+             <p>Showing the first <span id="preview-count">20</span> rows.</p>
+          </div>
+          <div class="table-container">
+            <table id="preview-table">
+              <thead id="preview-thead"></thead>
+              <tbody id="preview-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Validation Panel -->
+        <section id="validation-panel" class="panel error-panel hidden">
+          <div class="panel-header error-header">
+             <h2>Validation Issues</h2>
+             <p>Please fix the following errors before submitting.</p>
+          </div>
+          <ul id="validation-messages" class="validation-messages">
+             <!-- Dynamically populated by validator.js -->
+          </ul>
+        </section>
+
+        <section class="action-panel">
+           <button id="reset-button" class="btn secondary">Cancel</button>
+           <button id="submit-button" class="btn primary" disabled>Import Data</button>
+        </section>
+      </div>
+    </main>
+  </div>
+  
+  <script type="module" src="/static/importer.js"></script>
+</body>
+</html>

@@ -1,0 +1,158 @@
+<project>
+  <meta>
+    <name>VanillaJS Excel Import Tool</name>
+    <goal>
+      Provide a fully client-side import system for CSV and XLSX files with preview,
+      column mapping, validation, and export-ready JSON output.
+    </goal>
+    <constraints>
+      <no_framework>true</no_framework>
+      <vanilla_js>true</vanilla_js>
+      <license>MIT_only</license>
+      <offline_processing>true</offline_processing>
+    </constraints>
+  </meta>
+
+  <architecture>
+    <layers>
+      <layer name="input">
+        <description>File upload via drag & drop or input[type=file]</description>
+      </layer>
+
+      <layer name="parsing">
+        <libs>
+          <lib name="SheetJS" usage="xlsx parsing"/>
+          <lib name="PapaParse" usage="csv parsing"/>
+        </libs>
+        <output>2D array or JSON</output>
+      </layer>
+
+      <layer name="preview">
+        <description>
+          Render a spreadsheet-like table (first N rows, default 20)
+        </description>
+        <features>
+          <scrolling>true</scrolling>
+          <lazy_render>true</lazy_render>
+        </features>
+      </layer>
+
+      <layer name="mapping">
+        <description>
+          Map source columns to internal schema fields
+        </description>
+        <ui>
+          <type>select_per_column</type>
+          <optional>drag_and_drop</optional>
+        </ui>
+      </layer>
+
+      <layer name="validation">
+        <rules>
+          <required_fields>true</required_fields>
+          <type_validation>true</type_validation>
+          <custom_rules>true</custom_rules>
+        </rules>
+      </layer>
+
+      <layer name="transform">
+        <description>
+          Convert mapped rows into normalized JSON payload
+        </description>
+      </layer>
+
+      <layer name="export">
+        <description>
+          Send cleaned JSON to backend API
+        </description>
+      </layer>
+    </layers>
+  </architecture>
+
+  <features>
+    <file_handling>
+      <formats>
+        <format>csv</format>
+        <format>xlsx</format>
+      </formats>
+      <max_size_mb>50</max_size_mb>
+    </file_handling>
+
+    <preview>
+      <rows_limit>20</rows_limit>
+      <editable>false</editable>
+    </preview>
+
+    <mapping>
+      <auto_detect_headers>true</auto_detect_headers>
+      <suggestions>true</suggestions>
+      <required_mapping>true</required_mapping>
+    </mapping>
+
+    <validation>
+      <inline_errors>true</inline_errors>
+      <error_highlighting>true</error_highlighting>
+    </validation>
+
+    <performance>
+      <streaming_csv>true</streaming_csv>
+      <avoid_full_dom_render>true</avoid_full_dom_render>
+    </performance>
+  </features>
+
+  <ui>
+    <style>
+      <framework>tailwind_optional</framework>
+      <design>minimal_spreadsheet_like</design>
+    </style>
+
+    <components>
+      <component name="dropzone"/>
+      <component name="preview_table"/>
+      <component name="column_mapper"/>
+      <component name="validation_panel"/>
+      <component name="submit_button"/>
+    </components>
+  </ui>
+
+  <state_management>
+    <type>local_js_state</type>
+    <structure>
+      <raw_data>array</raw_data>
+      <headers>array</headers>
+      <mapping>object</mapping>
+      <validated_data>array</validated_data>
+    </structure>
+  </state_management>
+
+  <api>
+    <endpoint>/api/import</endpoint>
+    <method>POST</method>
+    <payload>JSON</payload>
+  </api>
+
+  <security>
+    <no_file_upload_before_validation>true</no_file_upload_before_validation>
+    <sanitize_inputs>true</sanitize_inputs>
+  </security>
+
+  <extensions>
+    <future>
+      <feature>column_type_inference</feature>
+      <feature>duplicate_detection</feature>
+      <feature>undo_mapping</feature>
+      <feature>template_mapping_save</feature>
+    </future>
+  </extensions>
+
+  <deliverables>
+    <files>
+      <file>index.html</file>
+      <file>importer.js</file>
+      <file>parser.js</file>
+      <file>mapper.js</file>
+      <file>validator.js</file>
+      <file>styles.css</file>
+    </files>
+  </deliverables>
+</project>

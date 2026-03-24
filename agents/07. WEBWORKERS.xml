@@ -1,0 +1,41 @@
+<prompt>
+  <meta>
+    <name>Web Workers Parsing Offload</name>
+    <goal>
+      Move SheetJS and PapaParse processing entirely off the main UI thread into a dedicated Web Worker to 
+      support massive file imports (1GB+) without freezing the browser frame.
+    </goal>
+  </meta>
+  
+  <context>
+    Currently, parsing synchronous heavy CSVs/XLSXs blocks the main thread, leading to "Page Unresponsive" browser 
+    warnings. By transferring the actual HTML5 `File` object to a background Web Worker, we can keep the UI perfectly 
+    60fps stable, run CSS loaders dynamically, and return the `[headers, payload]` purely asynchronously.
+  </context>
+  
+  <architecture>
+    <worker>
+      <file>frontend/worker.js</file>
+      <logic>
+        <step>Initialize the worker and use `importScripts` to natively inject the PapaParse and SheetJS CDNs.</step>
+        <step>Listen for the `message` event containing `({ file, type })` payload.</step>
+        <step>Execute the parsing logic previously held in `parser.js`, executing Array Buffer evaluations synchronously inside the isolated thread.</step>
+        <step>Post the result back to the main thread via standard APIs `postMessage({ success: true, headers, data })`.</step>
+      </logic>
+    </worker>
+    <main_thread>
+      <file>frontend/parser.js</file>
+      <file>frontend/index.html</file>
+      <logic>
+        <step>Remove `<script>` tags for PapaParse and SheetJS from `index.html` to massively reduce initial document weight and parser bottleneck.</step>
+        <step>In `parser.js`, softly instantiate `const worker = new Worker('/static/worker.js')` globally so it's reused.</step>
+        <step>Wrap the `worker.postMessage` call inside a `new Promise((resolve, reject))` to flawlessly intercept and maintain the original `async parseFile(file)` contract consumed by `importer.js`.</step>
+        <step>Significantly increase the `MAX_FILE_SIZE` allowance to 1GB to authorize massive ingestion.</step>
+      </logic>
+    </main_thread>
+  </architecture>
+  
+  <constraints>
+    Maintain the KISS approach. Do not introduce build tools (Webpack/Vite) for the frontend. Stick to vanilla JS `new Worker()` syntax. Ensure no breaking changes to the validation pipeline format parsing contracts.
+  </constraints>
+</prompt>

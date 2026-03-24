@@ -1,0 +1,23 @@
+<prompt>
+  <context>
+    The application lacks critical security protections such as DoS/ReDoS prevention, XSS mitigation, File upload security, CSRF protection, and GDPR PII masking. 
+  </context>
+  <task>
+    Implement drastic security audit requirements.
+  </task>
+  <requirements>
+    <backend>
+      <step>Implement `MaxBytesReader` middleware in Gin to hard-limit request body (10MB) avoiding OOM.</step>
+      <step>Ensure native Go `regexp` validation is run on backend to prevent Regex Polynomial time attacks (ReDoS) from maliciously crafted admin schemas.</step>
+      <step>Implement secure File Uploads restricting MIME-Types (`application/vnd.ms-excel`, `text/csv`) and persisting files solely by UUID instead of user-controlled names.</step>
+      <step>Add Gin Session & CSRF middlewares to defend `/api/import` against cross-site request forgery.</step>
+      <step>Mask PII (like `email`) in standard Error logs protecting against GDPR breaches.</step>
+    </backend>
+    <frontend>
+      <step>Integrate DOMPurify to sanitize ALL parsed cell data before rendering inside the preview table UI to avert DOM Clobbering / XSS.</step>
+    </frontend>
+  </requirements>
+  <guidelines>
+    Follow KISS and DRY principles, maintain a linux-mindset, keep it secure-perfect and non-verbose. Document in English where it provides value.
+  </guidelines>
+</prompt>
